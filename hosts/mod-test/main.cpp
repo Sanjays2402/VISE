@@ -26,6 +26,7 @@
 #include <vise/text_labels.hpp>
 #include <vise/text_messages.hpp>
 #include <vise/timecycle_vars.hpp>
+#include <vise/tracked_spawn.hpp>
 #include <vise/vehicle_create.hpp>
 #include <vise/vehicle_handling_natives.hpp>
 #include <vise/vehicle_part_params.hpp>
@@ -538,6 +539,11 @@ constexpr std::pair<uint64_t, const char*> vise_builtin_natives[] = {
     {vise::core::door_get_info_hash, vise::core::door_get_info_name},
     {vise::core::door_get_pos_hash, vise::core::door_get_pos_name},
     {vise::core::door_find_nearest_hash, vise::core::door_find_nearest_name},
+    {vise::core::tracked_ped_spawn_native_hash, vise::core::tracked_ped_spawn_native_name},
+    {vise::core::tracked_vehicle_spawn_native_hash, vise::core::tracked_vehicle_spawn_native_name},
+    {vise::core::tracked_object_spawn_native_hash, vise::core::tracked_object_spawn_native_name},
+    {vise::core::tracked_spawn_result_native_hash, vise::core::tracked_spawn_result_native_name},
+    {vise::core::tracked_spawn_release_native_hash, vise::core::tracked_spawn_release_native_name},
     {vise::story::flow_run_hash, "VISE::_FLOW_RUN"},
     {vise::story::mission_active_hash, "VISE::_IS_MISSION_ACTIVE"},
     {vise::story::flow_status_hash, "VISE::_FLOW_STATUS"},

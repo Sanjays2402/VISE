@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Cat City example (`scripts/examples/cat_city.luau`):** fills the streets around the player with wandering cats, using tracked spawns with a budget, distance cleanup, and a mission pause. `vise-mod-test` now knows the tracked spawn natives, so mods that use them can be tested.
+
 ## [1.2.2] - 2026-12-30
 
 [Full release notes](docs/releases/v1.2.2.md)

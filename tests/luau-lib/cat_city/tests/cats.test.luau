@@ -1,0 +1,66 @@
+local T = require("vise_test")
+local MAKE, RESULT, DROP = "VISE::_CREATE_PED_TRACKED", "VISE::_CREATE_RESULT", "VISE::_CREATE_RELEASE"
+local DELETE, WANDER = "PED::DELETE_PED", "TASK::TASK_WANDER_STANDARD"
+local n = 100
+local function world()
+    T.reset()
+    T.fake("PLAYER::PLAYER_PED_ID", "h", 1)
+    T.fake("ENTITY::DOES_ENTITY_EXIST", "b", true)
+    T.fake("ENTITY::GET_ENTITY_COORDS", "v3", 100, 200, 30)
+    T.fake("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD", "b", true)
+    T.fake_out_buf("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD", 3, "f32", 30)
+    T.fake("PED::_GET_NUM_FREE_SLOTS_IN_PED_POOL", "i32", 120)
+    T.fake(MAKE, "u32", 7)
+    local results = {}
+    for i = 1, 12 do n += 1; results[i] = { 2, n } end
+    T.fake_seq(RESULT, "i32,h", results)
+end
+local function click(id, on) vise.events.emit("test:click", { id = id, on = on }); T.wait(400) end
+
+T.test("nothing happens until it is switched on", function()
+    world(); T.wait(8000); T.assert_not_called(MAKE); T.assert_not_called(DELETE)
+end)
+T.test("fills up to the chosen amount with house cats that wander, then stops", function()
+    world(); click("few", true); click("on", true); T.wait(12000)
+    T.equal(T.call_count(MAKE), 8); T.equal(T.call_count(WANDER), 8); T.equal(T.call_count(DROP), 8)
+    local house = { [vise.mm3_64("crm_cat_shorthairamerican_m_00")] = true, [vise.mm3_64("crm_cat_domestic_m_00")] = true, [vise.mm3_64("crm_cat_feral_m_00")] = true }
+    T.truthy(house["0xE69175F200B551C1"]); T.truthy(house["0x4E96EEC008E84A97"]); T.truthy(house["0x9F0F8BC9AA7474B5"])
+    for _, c in T.calls(MAKE, "u64,v3,f32") do
+        local d = math.sqrt((c[2].x - 100) ^ 2 + (c[2].y - 200) ^ 2)
+        T.truthy(d >= 14 and d <= 66); T.near(c[2].z, 30.3, 0.01)
+    end
+    T.assert_not_called(DELETE); T.logged("first cat is out")
+end)
+T.test("cats left far behind are removed and replaced", function()
+    world(); T.fake_seq("ENTITY::GET_ENTITY_COORDS", "v3", { { 100, 200, 30 }, { 900, 200, 30 }, { 100, 200, 30 }, { 100, 200, 30 } })
+    T.wait(3000); T.truthy(T.call_count(DELETE) >= 1); T.truthy(T.call_count(MAKE) >= 1)
+end)
+T.test("a mission clears the streets and the cats return afterwards", function()
+    world(); T.wait(8000); world(); T.fake("VISE::_IS_MISSION_ACTIVE", "b", true); T.wait(1500)
+    T.equal(T.call_count(DELETE), 8); T.assert_not_called(MAKE)
+    world(); T.wait(6000); T.equal(T.call_count(MAKE), 8)
+end)
+T.test("no cats on roofs, at high speed, or when the city is full of people", function()
+    world(); click("on", false)
+    world(); T.fake_out_buf("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD", 3, "f32", 60); click("on", true); T.wait(3000); T.assert_not_called(MAKE)
+    world(); T.fake("ENTITY::GET_ENTITY_SPEED", "f32", 40); T.wait(3000); T.assert_not_called(MAKE)
+    world(); T.fake("PED::_GET_NUM_FREE_SLOTS_IN_PED_POOL", "i32", 10); T.wait(3000); T.assert_not_called(MAKE)
+end)
+T.test("switching off removes every cat and is remembered", function()
+    world(); T.wait(8000); world(); click("on", false)
+    T.equal(T.call_count(DELETE), 8); T.logged("The cats have gone home")
+    local saved = T.storage_read("cat_city").settings; T.equal(saved.on, false); T.equal(saved.amount, "few"); T.equal(saved.house, true)
+end)
+T.test("turns itself off if the game refuses every cat", function()
+    world(); T.fake(MAKE, "u32", 0); click("on", true); T.wait(9000)
+    T.logged("turned itself off"); local c = T.call_count(MAKE); T.wait(3000); T.equal(T.call_count(MAKE), c)
+end)
+T.test("choosing no kind of cat makes none", function()
+    world(); click("house", false); click("on", true); T.wait(3000); T.assert_not_called(MAKE); click("on", false); click("house", true)
+end)
+T.test("big cats appear only when chosen, and a reload cleans up", function()
+    world(); click("house", false); click("bobcats", true); click("on", true); T.wait(7000)
+    local wild = { [vise.mm3_64("crm_bobcat_florida_m_00")] = true, [vise.mm3_64("crm_bobcat_rareblack_m_00")] = true }
+    T.truthy(wild["0xFC68E808B510F820"]); T.equal(T.call_count(MAKE), 8)
+    world(); T.reload("cat_city"); T.wait(200); T.equal(T.call_count(DELETE), 8)
+end)

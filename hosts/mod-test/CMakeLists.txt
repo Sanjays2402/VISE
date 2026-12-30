@@ -133,6 +133,21 @@ if(BUILD_TESTING AND TARGET vise_luau_plugin)
     )
     set_tests_properties(vise.offline.luau_example.world_moods PROPERTIES TIMEOUT 60)
 
+    # scripts/examples/cat_city.luau, set up the same way.
+    set(_vise_cat_city_dir "${CMAKE_CURRENT_BINARY_DIR}/cat_city")
+    file(COPY "${PROJECT_SOURCE_DIR}/tests/luau-lib/cat_city/" DESTINATION "${_vise_cat_city_dir}")
+    configure_file("${PROJECT_SOURCE_DIR}/scripts/examples/cat_city.luau"
+        "${_vise_cat_city_dir}/cat_city.luau" COPYONLY)
+    configure_file("${PROJECT_SOURCE_DIR}/scripts/lib/menu_bridge.luau"
+        "${_vise_cat_city_dir}/lib/menu_bridge_real.luau" COPYONLY)
+    add_test(
+        NAME vise.offline.luau_example.cat_city
+        COMMAND "$<TARGET_FILE:vise_mod_test>" "${_vise_cat_city_dir}"
+            --lib "${PROJECT_SOURCE_DIR}/scripts/lib"
+            --natives "${PROJECT_SOURCE_DIR}/profiles/natives.1.0.2.1.json"
+    )
+    set_tests_properties(vise.offline.luau_example.cat_city PROPERTIES TIMEOUT 60)
+
     add_test(
         NAME vise.offline.luau_lib.devbridge_shop
         COMMAND "$<TARGET_FILE:vise_mod_test>"
